@@ -947,46 +947,28 @@
             const submitButton =
               document.getElementById("submitButton");
           
-            function getStoredValue(key) {
-              try {
-                return sessionStorage.getItem(key) || "";
-              } catch {
-                return "";
-              }
-            }
-          
-            function storeValue(key, value) {
-              try {
-                sessionStorage.setItem(key, value);
-              } catch {
-                // Продолжаем без sessionStorage.
-              }
-            }
-          
+            const storageKey = "lead_tracking_v2:" + location.pathname;
+            let snapshot = {};
+            try {
+              const saved = JSON.parse(sessionStorage.getItem(storageKey));
+              if (saved && typeof saved === "object") snapshot = saved;
+            } catch {}
+
             function getTrackingData() {
-              const urlParams = new URLSearchParams(
-                window.location.search
-              );
-          
-              const tracking = {};
-          
-              TRACKING_KEYS.forEach((key) => {
-                const storageKey = `tracking_${key}`;
-                const urlValue = urlParams.get(key);
-          
-                if (urlValue) {
-                  storeValue(storageKey, urlValue);
-                }
-          
-                tracking[key] =
-                  urlValue ||
-                  getStoredValue(storageKey) ||
-                  "";
-              });
-          
-              return tracking;
+              const params = new URLSearchParams(window.location.search);
+              const incoming = {};
+              for (const key of TRACKING_KEYS) {
+                const value = params.get(key)?.trim();
+                if (value) incoming[key] = value;
+              }
+              // Keep a click together. Never borrow a missing ID from a previous campaign.
+              if (Object.keys(incoming).length) {
+                snapshot = incoming;
+                try { sessionStorage.setItem(storageKey, JSON.stringify(snapshot)); } catch {}
+              }
+              return Object.fromEntries(TRACKING_KEYS.map(key => [key, snapshot[key] || ""]));
             }
-          
+            getTrackingData();
             contactForm.addEventListener(
               "submit",
               async (event) => {
@@ -1090,10 +1072,6 @@
                 : "lead-form-status";
             }
           </script>
-  
-
-
-         
 <script>
 (function () {
   var script = document.currentScript;
